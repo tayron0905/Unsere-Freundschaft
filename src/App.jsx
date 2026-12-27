@@ -34,6 +34,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [moments, setMoments] = useState([]);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
@@ -78,6 +79,23 @@ export default function App() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     setNotice(error ? "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen." : "Du bist angemeldet.");
+  }
+
+  async function signUp(event) {
+    event.preventDefault();
+    if (!supabase) return setNotice("Die Verbindung zur Datenbank wird noch eingerichtet.");
+    if (password.length < 8) return setNotice("Bitte verwende mindestens 8 Zeichen als Passwort.");
+    setBusy(true);
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    setBusy(false);
+    if (error) setNotice("Registrierung fehlgeschlagen. Bitte Eingaben prüfen.");
+    else if (data.session) {
+      setNotice("Dein Konto wurde erstellt und du bist angemeldet.");
+      setIsRegistering(false);
+    } else {
+      setNotice("Konto erstellt. Bitte bestätige deine E-Mail-Adresse über den zugesendeten Link.");
+      setIsRegistering(false);
+    }
   }
 
   async function signOut() {
@@ -172,7 +190,7 @@ export default function App() {
       </footer>
 
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}><X size={15} /></button></div>}
-      {loginOpen && <div className="modal-backdrop" onClick={() => setLoginOpen(false)}><div className="login-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setLoginOpen(false)}><X size={18} /></button><div className="modal-icon"><ShieldCheck size={23} /></div><div className="section-kicker">GESCHÜTZTER BEREICH</div><h2>{session ? "Willkommen zurück." : "Schön, dass du da bist."}</h2>{session ? <><p>Du bist angemeldet. {isAdmin ? "Du kannst Erinnerungen verwalten." : "Du kannst eure Erinnerungen ansehen."}</p><button className="gold-button full-button" onClick={signOut}><LogOut size={16} /> Abmelden</button></> : <form onSubmit={signIn}><p>Melde dich an, um eure privaten Erinnerungen zu sehen.</p><label>E-Mail-Adresse<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@beispiel.de" /></label><label>Passwort<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Dein Passwort" /></label><button className="gold-button full-button" disabled={busy}>{busy ? "Bitte warten…" : "Anmelden"} <span>→</span></button></form>}</div></div>}
+      {loginOpen && <div className="modal-backdrop" onClick={() => setLoginOpen(false)}><div className="login-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setLoginOpen(false)}><X size={18} /></button><div className="modal-icon"><ShieldCheck size={23} /></div><div className="section-kicker">GESCHÜTZTER BEREICH</div><h2>{session ? "Willkommen zurück." : isRegistering ? "Konto erstellen." : "Schön, dass du da bist."}</h2>{session ? <><p>Du bist angemeldet. {isAdmin ? "Du kannst Erinnerungen verwalten." : "Du kannst eure Erinnerungen ansehen."}</p><button className="gold-button full-button" onClick={signOut}><LogOut size={16} /> Abmelden</button></> : <form onSubmit={isRegistering ? signUp : signIn}><p>{isRegistering ? "Erstelle ein Konto, um eure privaten Erinnerungen zu sehen." : "Melde dich an, um eure privaten Erinnerungen zu sehen."}</p><label>E-Mail-Adresse<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@beispiel.de" /></label><label>Passwort<input type="password" autoComplete={isRegistering ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} required minLength={isRegistering ? 8 : undefined} placeholder={isRegistering ? "Mindestens 8 Zeichen" : "Dein Passwort"} /></label><button className="gold-button full-button" disabled={busy}>{busy ? "Bitte warten…" : isRegistering ? "Konto erstellen" : "Anmelden"} <span>→</span></button><button type="button" className="login-trigger" onClick={() => setIsRegistering(!isRegistering)}>{isRegistering ? "Du hast schon ein Konto? Anmelden" : "Noch kein Konto? Registrieren"}</button></form>}</div></div>}
     </main>
   );
 }
