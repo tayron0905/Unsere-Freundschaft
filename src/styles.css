@@ -28,3 +28,10 @@
 .footer-bottom{align-items:center}
 .footer-bottom .login-dot{margin-left:auto;margin-right:22px}
 @media(max-width:760px){.footer-bottom .login-dot{margin-right:8px}}
+
+
+/* Mobile: die beiden Seiten-Tabs dürfen nicht durch die allgemeine Nav-Regel ausgeblendet werden */
+@media(max-width:760px){
+  .topbar nav.main-navigation{display:flex;width:100%;max-width:100%;justify-content:space-evenly;align-items:center;gap:8px;overflow:visible}
+  .topbar nav.main-navigation a{display:inline-flex;flex:0 1 auto;justify-content:center;text-align:center;min-width:0;font-size:clamp(9px,2.7vw,11px);white-space:nowrap}
+}
