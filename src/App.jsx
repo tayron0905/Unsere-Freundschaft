@@ -254,7 +254,7 @@ export default function App() {
       </section>}
 
       <footer>
-        <div className="footer-main"><a className="brand" href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a><p>Eine gemeinsame Geschichte. Unzählige Erinnerungen.</p><button className="login-trigger" onClick={() => setLoginOpen(true)}><LockKeyhole size={13} /> {session ? "Konto & Verwaltung" : "Privater Login"}</button></div>
+        <div className="footer-main"><a className="brand" href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a><p>Eine gemeinsame Geschichte. Unzählige Erinnerungen.</p><button className="login-dot" onClick={() => setLoginOpen(true)} aria-label={session ? "Konto und Verwaltung öffnen" : "Privaten Login öffnen"} title={session ? "Konto & Verwaltung" : "Privater Login"}><LockKeyhole size={12} /></button></div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Unsere Freundschaft</span><span>MIT LIEBE ERSTELLT <Heart size={11} /></span></div>
       </footer>
 
