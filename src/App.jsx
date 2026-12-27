@@ -203,8 +203,6 @@ export default function App() {
         <p className="hero-copy">Manche Menschen machen das Leben ein Stück schöner.<br className="desktop-break" /> Hier sammeln wir die Zeit und Erinnerungen, die uns verbinden.</p>
         <a className="gold-button" href="#zeit">Unsere gemeinsame Zeit <span>↓</span></a>
         <div className="hero-bottom"><span>SEIT DEM 21. AUGUST 2024</span><span className="scroll-hint">SCROLLEN, UM ZU ENTDECKEN ↓</span><span>MIT HERZ GESTALTET <Heart size={12} /></span></div>
-      </section>
-
       </section>}
 
       {!isGalleryPage && <section className="time-section section-wrap" id="zeit">
