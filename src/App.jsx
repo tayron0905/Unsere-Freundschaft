@@ -61,12 +61,7 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
-    // Private Erinnerungen erst abrufen, wenn jemand angemeldet ist.
-    // Ohne Sitzung wird die leere Ansicht angezeigt, statt eine RLS-Fehlermeldung auszulösen.
-    if (!session) {
-      setMoments([]);
-      return;
-    }
+    // Die Galerie ist öffentlich lesbar; Änderungen bleiben durch RLS adminbeschränkt.
     loadMoments();
   }, [session]);
 
@@ -76,10 +71,10 @@ export default function App() {
       setNotice("Erinnerungen konnten gerade nicht geladen werden.");
       return;
     }
-    const withUrls = await Promise.all((data || []).map(async (moment) => {
-      const { data: signed } = await supabase.storage.from("friendship-moments").createSignedUrl(moment.storage_path, 3600);
-      return { ...moment, media_url: signed?.signedUrl || "" };
-    }));
+    const withUrls = (data || []).map((moment) => {
+      const { data: publicFile } = supabase.storage.from("friendship-moments").getPublicUrl(moment.storage_path);
+      return { ...moment, media_url: publicFile.publicUrl };
+    });
     setMoments(withUrls);
   }
 
@@ -221,9 +216,9 @@ export default function App() {
             <div><div className="section-kicker"><Sparkles size={15} /> UNSERE ERINNERUNGEN</div><h2>Momente, die <em>bleiben.</em></h2><p className="section-copy">Kleine Augenblicke, große Geschichten – festgehalten für später.</p></div>
             {isAdmin && <label className="gold-button upload-button"><Upload size={16} /> {busy ? "Wird hochgeladen…" : "Moment hinzufügen"}<input type="file" accept="image/*,video/mp4" multiple onChange={uploadMoment} disabled={busy} /></label>}
           </div>
-          {!session && <div className="private-note"><LockKeyhole size={17} /><span>Dieser Bereich ist für angemeldete Freunde bestimmt.</span></div>}
-          {session && moments.length === 0 && <div className="empty-state"><Camera size={28} /><h3>Hier entstehen eure Erinnerungen.</h3><p>Sobald gemeinsame Bilder oder Videos hinzugefügt werden, erscheinen sie an diesem Ort.</p></div>}
-          {session && moments.length > 0 && <div className="moments-grid">{moments.map(moment => <article className="moment-card" key={moment.id}>
+          {!session && <div className="private-note"><Sparkles size={17} /><span>Diese Erinnerungen sind für alle sichtbar.</span></div>}
+          {moments.length === 0 && <div className="empty-state"><Camera size={28} /><h3>Hier entstehen eure Erinnerungen.</h3><p>Sobald gemeinsame Bilder oder Videos hinzugefügt werden, erscheinen sie an diesem Ort.</p></div>}
+          {moments.length > 0 && <div className="moments-grid">{moments.map(moment => <article className="moment-card" key={moment.id}>
               {moment.media_type === "video" ? <video src={moment.media_url} controls onClick={() => setLightboxMoment(moment)} /> : <img src={moment.media_url} alt={moment.title || "Gemeinsamer Moment"} onClick={() => setLightboxMoment(moment)} /> }
               {isAdmin && editingId === moment.id ? <div className="moment-edit">
                 <label>Titel<input value={editTitle} onChange={e => setEditTitle(e.target.value)} maxLength={120} /></label>
