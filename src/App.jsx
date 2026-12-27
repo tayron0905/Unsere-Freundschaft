@@ -33,6 +33,9 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [session, setSession] = useState(null);
   const [moments, setMoments] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
   const [loginOpen, setLoginOpen] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [email, setEmail] = useState("");
@@ -140,6 +143,31 @@ export default function App() {
     event.target.value = "";
   }
 
+  function startEditing(moment) {
+    setEditingId(moment.id);
+    setEditTitle(moment.title || "");
+    setEditDescription(moment.description || "");
+  }
+
+  async function saveMoment(moment) {
+    if (!supabase || !isAdmin) return;
+    setBusy(true);
+    const { error } = await supabase.from("friendship_moments").update({
+      title: editTitle.trim(),
+      description: editDescription.trim()
+    }).eq("id", moment.id);
+    setBusy(false);
+    if (error) {
+      setNotice("Änderungen konnten nicht gespeichert werden.");
+      return;
+    }
+    setMoments(current => current.map(item => item.id === moment.id
+      ? { ...item, title: editTitle.trim(), description: editDescription.trim() }
+      : item));
+    setEditingId(null);
+    setNotice("Änderungen wurden gespeichert.");
+  }
+
   async function deleteMoment(moment) {
     if (!supabase || !isAdmin || !confirm("Diese Erinnerung wirklich löschen?")) return;
     await supabase.storage.from("friendship-moments").remove([moment.storage_path]);
@@ -186,7 +214,23 @@ export default function App() {
           </div>
           {!session && <div className="private-note"><LockKeyhole size={17} /><span>Dieser Bereich ist für angemeldete Freunde bestimmt.</span></div>}
           {session && moments.length === 0 && <div className="empty-state"><Camera size={28} /><h3>Hier entstehen eure Erinnerungen.</h3><p>Sobald gemeinsame Bilder oder Videos hinzugefügt werden, erscheinen sie an diesem Ort.</p></div>}
-          {session && moments.length > 0 && <div className="moments-grid">{moments.map(moment => <article className="moment-card" key={moment.id}>{moment.media_type === "video" ? <video src={moment.media_url} controls /> : <img src={moment.media_url} alt={moment.title || "Gemeinsamer Moment"} />}<div className="moment-caption"><span>{moment.title}</span>{isAdmin && <button onClick={() => deleteMoment(moment)} aria-label="Erinnerung löschen"><X size={16} /></button>}</div></article>)}</div>}
+          {session && moments.length > 0 && <div className="moments-grid">{moments.map(moment => <article className="moment-card" key={moment.id}>
+              {moment.media_type === "video" ? <video src={moment.media_url} controls /> : <img src={moment.media_url} alt={moment.title || "Gemeinsamer Moment"} />}
+              {isAdmin && editingId === moment.id ? <div className="moment-edit">
+                <label>Titel<input value={editTitle} onChange={e => setEditTitle(e.target.value)} maxLength={120} /></label>
+                <label>Beschreibung<textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} rows={3} maxLength={1000} placeholder="Was ist auf diesem Moment zu sehen?" /></label>
+                <div className="moment-edit-actions">
+                  <button className="moment-save" onClick={() => saveMoment(moment)} disabled={busy}>{busy ? "Speichert…" : "Speichern"}</button>
+                  <button className="moment-cancel" onClick={() => setEditingId(null)} disabled={busy}>Abbrechen</button>
+                </div>
+              </div> : <div className="moment-caption">
+                <div className="moment-caption-text"><strong>{moment.title || "Ohne Titel"}</strong>{moment.description && <p>{moment.description}</p>}</div>
+                {isAdmin && <div className="moment-actions">
+                  <button onClick={() => startEditing(moment)} aria-label="Erinnerung bearbeiten" title="Bearbeiten">Bearbeiten</button>
+                  <button onClick={() => deleteMoment(moment)} aria-label="Erinnerung löschen" title="Löschen"><X size={16} /></button>
+                </div>}
+              </div>}
+            </article>)}</div>}
         </div>
       </section>
 
