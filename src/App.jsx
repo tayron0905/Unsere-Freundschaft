@@ -213,8 +213,6 @@ export default function App() {
           {duration.map(([value, label]) => <div className="counter-card" key={label}><strong>{String(value).padStart(2, "0")}</strong><span>{label}</span></div>)}
         </div>
         <div className="since-line"><span /> SEIT 21.08.2024 · 08:30 UHR <span /></div>
-      </section>
-
       </section>}
 
       {isGalleryPage && <section className="moments-section gallery-page" id="momente">
