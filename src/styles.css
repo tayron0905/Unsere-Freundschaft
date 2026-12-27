@@ -20,3 +20,11 @@
   .main-navigation{gap:10px}
   .main-navigation a{font-size:9px;gap:4px}
 }
+
+
+/* Dezenter, aber erkennbarer Zugang zum privaten Login */
+.login-dot{width:27px;height:27px;min-width:27px;padding:0;display:inline-grid;place-items:center;border-radius:50%;border:1px solid rgba(200,169,106,.55);background:rgba(200,169,106,.08);color:var(--gold-light);cursor:pointer;opacity:.78;transition:opacity .2s,background .2s,transform .2s}
+.login-dot:hover,.login-dot:focus-visible{opacity:1;background:rgba(200,169,106,.2);transform:scale(1.08);outline:1px solid var(--gold)}
+.footer-bottom{align-items:center}
+.footer-bottom .login-dot{margin-left:auto;margin-right:22px}
+@media(max-width:760px){.footer-bottom .login-dot{margin-right:8px}}
