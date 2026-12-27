@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { Camera, Clock3, Heart, ImagePlus, LockKeyhole, LogOut, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
+import { Camera, Clock3, Heart, Images, LockKeyhole, LogOut, ShieldCheck, Sparkles, Upload, X } from "lucide-react";
 
 const START = new Date("2024-08-21T08:30:00+02:00");
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -31,6 +31,7 @@ function getDuration(now) {
 
 export default function App() {
   const [now, setNow] = useState(Date.now());
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
   const [session, setSession] = useState(null);
   const [moments, setMoments] = useState([]);
   const [editingId, setEditingId] = useState(null);
@@ -43,9 +44,21 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [lightboxMoment, setLightboxMoment] = useState(null);
-  const isGalleryPage = window.location.pathname === "/erinnerungen" || window.location.pathname === "/erinnerungen/";
+  const isGalleryPage = currentPath === "/erinnerungen" || currentPath === "/erinnerungen/";
   const duration = useMemo(() => getDuration(new Date(now)), [now]);
   const isAdmin = session?.user?.email === import.meta.env.VITE_ADMIN_EMAIL;
+
+  function navigate(path) {
+    if (window.location.pathname !== path) window.history.pushState({}, "", path);
+    setCurrentPath(path);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  useEffect(() => {
+    const onPopState = () => setCurrentPath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -186,9 +199,11 @@ export default function App() {
   return (
     <main>
       <header className="topbar">
-        <a className="brand" href="/"><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a>
-        <nav><a href="/">Unsere Zeit</a><a href="/erinnerungen">Erinnerungen</a></nav>
-        <a className="nav-cta" href="/erinnerungen">Galerie ansehen <span>↗</span></a>
+        <a className="brand" href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a>
+        <nav className="main-navigation">
+          <a className={!isGalleryPage ? "active" : ""} href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><Heart size={16} /> Unsere Beziehung</a>
+          <a className={isGalleryPage ? "active" : ""} href="/erinnerungen" onClick={e => { e.preventDefault(); navigate("/erinnerungen"); }}><Images size={16} /> Unsere schönen Momente</a>
+        </nav>
       </header>
 
       {!isGalleryPage && <section className="hero" id="start">
@@ -239,7 +254,7 @@ export default function App() {
       </section>}
 
       <footer>
-        <div className="footer-main"><a className="brand" href="#start"><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a><p>Eine gemeinsame Geschichte. Unzählige Erinnerungen.</p><button className="login-trigger" onClick={() => setLoginOpen(true)}><LockKeyhole size={13} /> {session ? "Konto & Verwaltung" : "Privater Login"}</button></div>
+        <div className="footer-main"><a className="brand" href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a><p>Eine gemeinsame Geschichte. Unzählige Erinnerungen.</p><button className="login-trigger" onClick={() => setLoginOpen(true)}><LockKeyhole size={13} /> {session ? "Konto & Verwaltung" : "Privater Login"}</button></div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Unsere Freundschaft</span><span>MIT LIEBE ERSTELLT <Heart size={11} /></span></div>
       </footer>
 
