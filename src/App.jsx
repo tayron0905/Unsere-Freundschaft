@@ -42,6 +42,8 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lightboxMoment, setLightboxMoment] = useState(null);
+  const isGalleryPage = window.location.pathname === "/erinnerungen" || window.location.pathname === "/erinnerungen/";
   const duration = useMemo(() => getDuration(new Date(now)), [now]);
   const isAdmin = session?.user?.email === import.meta.env.VITE_ADMIN_EMAIL;
 
@@ -113,34 +115,41 @@ export default function App() {
   }
 
   async function uploadMoment(event) {
-    const file = event.target.files?.[0];
-    if (!file || !supabase || !isAdmin) return;
-    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
-      setNotice("Bitte ein Bild oder Video auswählen.");
-      return;
-    }
+    const files = Array.from(event.target.files || []);
+    if (!files.length || !supabase || !isAdmin) return;
     setBusy(true);
-    const ext = file.name.split(".").pop();
-    const path = `${crypto.randomUUID()}.${ext}`;
-    const { error: uploadError } = await supabase.storage.from("friendship-moments").upload(path, file);
-    if (uploadError) {
-      setNotice("Upload fehlgeschlagen. Bitte Storage-Einstellungen prüfen.");
-      setBusy(false);
-      return;
+    let uploaded = 0;
+    const errors = [];
+    for (const file of files) {
+      if (!file.type.startsWith("image/") && file.type !== "video/mp4") {
+        errors.push(file.name + ": nur Bilder und MP4-Videos sind erlaubt");
+        continue;
+      }
+      const ext = file.name.split(".").pop();
+      const path = `${crypto.randomUUID()}.${ext}`;
+      const { error: uploadError } = await supabase.storage.from("friendship-moments").upload(path, file);
+      if (uploadError) {
+        errors.push(file.name + ": Upload fehlgeschlagen");
+        continue;
+      }
+      const { error } = await supabase.from("friendship_moments").insert({
+        title: file.name.replace(/\.[^.]+$/, ""),
+        description: "",
+        media_url: null,
+        media_type: file.type.startsWith("video/") ? "video" : "image",
+        storage_path: path
+      });
+      if (error) {
+        await supabase.storage.from("friendship-moments").remove([path]);
+        errors.push(file.name + ": Eintrag konnte nicht gespeichert werden");
+      } else uploaded++;
     }
-    const { error } = await supabase.from("friendship_moments").insert({
-      title: file.name.replace(/\.[^.]+$/, ""),
-      media_url: null,
-      media_type: file.type.startsWith("video/") ? "video" : "image",
-      storage_path: path
-    });
     setBusy(false);
-    if (error) setNotice("Datei gespeichert, aber der Eintrag konnte nicht angelegt werden.");
-    else {
-      setNotice("Erinnerung wurde hinzugefügt.");
-      loadMoments();
-    }
     event.target.value = "";
+    if (uploaded) {
+      setNotice(uploaded + (uploaded === 1 ? " Erinnerung wurde hinzugefügt." : " Erinnerungen wurden hinzugefügt.") + (errors.length ? " Einige Dateien konnten nicht hochgeladen werden." : ""));
+      await loadMoments();
+    } else if (errors.length) setNotice(errors.join(" · "));
   }
 
   function startEditing(moment) {
@@ -183,11 +192,11 @@ export default function App() {
     <main>
       <header className="topbar">
         <a className="brand" href="#start"><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a>
-        <nav><a href="#zeit">Unsere Zeit</a><a href="#momente">Erinnerungen</a></nav>
-        <a className="nav-cta" href="#momente">Momente ansehen <span>↗</span></a>
+        <nav><a href="/">Unsere Zeit</a><a href="/erinnerungen">Erinnerungen</a></nav>
+        <a className="nav-cta" href="/erinnerungen">Galerie ansehen <span>↗</span></a>
       </header>
 
-      <section className="hero" id="start">
+      {!isGalleryPage && <section className="hero" id="start">
         <div className="hero-glow" />
         <div className="eyebrow"><span /> EINE VERBINDUNG, DIE ZEIT ÜBERDAUERT <span /></div>
         <h1>Zusammen ist<br />jeder Moment <em>besonders.</em></h1>
@@ -196,7 +205,9 @@ export default function App() {
         <div className="hero-bottom"><span>SEIT DEM 21. AUGUST 2024</span><span className="scroll-hint">SCROLLEN, UM ZU ENTDECKEN ↓</span><span>MIT HERZ GESTALTET <Heart size={12} /></span></div>
       </section>
 
-      <section className="time-section section-wrap" id="zeit">
+      </section>}
+
+      {!isGalleryPage && <section className="time-section section-wrap" id="zeit">
         <div className="section-kicker"><Clock3 size={15} /> UNSERE GESCHICHTE IN ZAHLEN</div>
         <h2>Gemeinsam durch <em>die Zeit.</em></h2>
         <p className="section-copy">Seit diesem einen Tag wächst unsere gemeinsame Geschichte – Sekunde für Sekunde.</p>
@@ -206,16 +217,18 @@ export default function App() {
         <div className="since-line"><span /> SEIT 21.08.2024 · 08:30 UHR <span /></div>
       </section>
 
-      <section className="moments-section" id="momente">
+      </section>}
+
+      {isGalleryPage && <section className="moments-section gallery-page" id="momente">
         <div className="section-wrap">
           <div className="moments-heading">
             <div><div className="section-kicker"><Sparkles size={15} /> UNSERE ERINNERUNGEN</div><h2>Momente, die <em>bleiben.</em></h2><p className="section-copy">Kleine Augenblicke, große Geschichten – festgehalten für später.</p></div>
-            {isAdmin && <label className="gold-button upload-button"><Upload size={16} /> {busy ? "Wird hochgeladen…" : "Moment hinzufügen"}<input type="file" accept="image/*,video/*" onChange={uploadMoment} disabled={busy} /></label>}
+            {isAdmin && <label className="gold-button upload-button"><Upload size={16} /> {busy ? "Wird hochgeladen…" : "Moment hinzufügen"}<input type="file" accept="image/*,video/mp4" multiple onChange={uploadMoment} disabled={busy} /></label>}
           </div>
           {!session && <div className="private-note"><LockKeyhole size={17} /><span>Dieser Bereich ist für angemeldete Freunde bestimmt.</span></div>}
           {session && moments.length === 0 && <div className="empty-state"><Camera size={28} /><h3>Hier entstehen eure Erinnerungen.</h3><p>Sobald gemeinsame Bilder oder Videos hinzugefügt werden, erscheinen sie an diesem Ort.</p></div>}
           {session && moments.length > 0 && <div className="moments-grid">{moments.map(moment => <article className="moment-card" key={moment.id}>
-              {moment.media_type === "video" ? <video src={moment.media_url} controls /> : <img src={moment.media_url} alt={moment.title || "Gemeinsamer Moment"} />}
+              {moment.media_type === "video" ? <video src={moment.media_url} controls onClick={() => setLightboxMoment(moment)} /> : <img src={moment.media_url} alt={moment.title || "Gemeinsamer Moment"} onClick={() => setLightboxMoment(moment)} /> }
               {isAdmin && editingId === moment.id ? <div className="moment-edit">
                 <label>Titel<input value={editTitle} onChange={e => setEditTitle(e.target.value)} maxLength={120} /></label>
                 <label>Beschreibung<textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} rows={3} maxLength={1000} placeholder="Was ist auf diesem Moment zu sehen?" /></label>
@@ -232,13 +245,22 @@ export default function App() {
               </div>}
             </article>)}</div>}
         </div>
-      </section>
+      </section>}
 
       <footer>
         <div className="footer-main"><a className="brand" href="#start"><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a><p>Eine gemeinsame Geschichte. Unzählige Erinnerungen.</p><button className="login-trigger" onClick={() => setLoginOpen(true)}><LockKeyhole size={13} /> {session ? "Konto & Verwaltung" : "Privater Login"}</button></div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Unsere Freundschaft</span><span>MIT LIEBE ERSTELLT <Heart size={11} /></span></div>
       </footer>
 
+      {lightboxMoment && <div className="lightbox-backdrop" onClick={() => setLightboxMoment(null)}>
+        <button className="lightbox-close" onClick={() => setLightboxMoment(null)} aria-label="Schließen"><X size={22} /></button>
+        <div className="lightbox-content" onClick={e => e.stopPropagation()}>
+          {lightboxMoment.media_type === "video"
+            ? <video src={lightboxMoment.media_url} controls autoPlay />
+            : <img src={lightboxMoment.media_url} alt={lightboxMoment.title || "Erinnerung"} />}
+          <div className="lightbox-caption"><strong>{lightboxMoment.title || "Ohne Titel"}</strong>{lightboxMoment.description && <p>{lightboxMoment.description}</p>}</div>
+        </div>
+      </div>}
       {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}><X size={15} /></button></div>}
       {loginOpen && <div className="modal-backdrop" onClick={() => setLoginOpen(false)}><div className="login-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setLoginOpen(false)}><X size={18} /></button><div className="modal-icon"><ShieldCheck size={23} /></div><div className="section-kicker">GESCHÜTZTER BEREICH</div><h2>{session ? "Willkommen zurück." : isRegistering ? "Konto erstellen." : "Schön, dass du da bist."}</h2>{session ? <><p>Du bist angemeldet. {isAdmin ? "Du kannst Erinnerungen verwalten." : "Du kannst eure Erinnerungen ansehen."}</p><button className="gold-button full-button" onClick={signOut}><LogOut size={16} /> Abmelden</button></> : <form onSubmit={isRegistering ? signUp : signIn}><p>{isRegistering ? "Erstelle ein Konto, um eure privaten Erinnerungen zu sehen." : "Melde dich an, um eure privaten Erinnerungen zu sehen."}</p><label>E-Mail-Adresse<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="name@beispiel.de" /></label><label>Passwort<input type="password" autoComplete={isRegistering ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} required minLength={isRegistering ? 8 : undefined} placeholder={isRegistering ? "Mindestens 8 Zeichen" : "Dein Passwort"} /></label><button className="gold-button full-button" disabled={busy}>{busy ? "Bitte warten…" : isRegistering ? "Konto erstellen" : "Anmelden"} <span>→</span></button><button type="button" className="login-trigger" onClick={() => setIsRegistering(!isRegistering)}>{isRegistering ? "Du hast schon ein Konto? Anmelden" : "Noch kein Konto? Registrieren"}</button></form>}</div></div>}
     </main>
