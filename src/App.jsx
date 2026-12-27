@@ -191,7 +191,7 @@ export default function App() {
   return (
     <main>
       <header className="topbar">
-        <a className="brand" href="#start"><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a>
+        <a className="brand" href="/"><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a>
         <nav><a href="/">Unsere Zeit</a><a href="/erinnerungen">Erinnerungen</a></nav>
         <a className="nav-cta" href="/erinnerungen">Galerie ansehen <span>↗</span></a>
       </header>
