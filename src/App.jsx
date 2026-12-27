@@ -60,8 +60,15 @@ export default function App() {
 
   async function loadMoments() {
     const { data, error } = await supabase.from("friendship_moments").select("*").order("created_at", { ascending: false });
-    if (error) setNotice("Erinnerungen konnten gerade nicht geladen werden.");
-    else setMoments(data || []);
+    if (error) {
+      setNotice("Erinnerungen konnten gerade nicht geladen werden.");
+      return;
+    }
+    const withUrls = await Promise.all((data || []).map(async (moment) => {
+      const { data: signed } = await supabase.storage.from("friendship-moments").createSignedUrl(moment.storage_path, 3600);
+      return { ...moment, media_url: signed?.signedUrl || "" };
+    }));
+    setMoments(withUrls);
   }
 
   async function signIn(event) {
@@ -94,10 +101,9 @@ export default function App() {
       setBusy(false);
       return;
     }
-    const { data: publicData } = supabase.storage.from("friendship-moments").getPublicUrl(path);
     const { error } = await supabase.from("friendship_moments").insert({
       title: file.name.replace(/\.[^.]+$/, ""),
-      media_url: publicData.publicUrl,
+      media_url: null,
       media_type: file.type.startsWith("video/") ? "video" : "image",
       storage_path: path
     });
