@@ -56,6 +56,12 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
+    // Private Erinnerungen erst abrufen, wenn jemand angemeldet ist.
+    // Ohne Sitzung wird die leere Ansicht angezeigt, statt eine RLS-Fehlermeldung auszulösen.
+    if (!session) {
+      setMoments([]);
+      return;
+    }
     loadMoments();
   }, [session]);
 
