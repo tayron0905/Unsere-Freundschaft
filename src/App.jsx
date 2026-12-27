@@ -201,7 +201,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><span className="brand-mark"><Heart size={17} /></span> UNSERE FREUNDSCHAFT</a>
         <nav className="main-navigation">
-          <a className={!isGalleryPage ? "active" : ""} href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><Heart size={16} /> Unsere Beziehung</a>
+          <a className={!isGalleryPage ? "active" : ""} href="/" onClick={e => { e.preventDefault(); navigate("/"); }}><Heart size={16} /> Unsere Freundschaft</a>
           <a className={isGalleryPage ? "active" : ""} href="/erinnerungen" onClick={e => { e.preventDefault(); navigate("/erinnerungen"); }}><Images size={16} /> Unsere schönen Momente</a>
         </nav>
       </header>
